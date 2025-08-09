@@ -1,11 +1,15 @@
+
 import React, { useState } from "react";
-import "./SignUp.css"; // Reuse same styling for consistency
+import axios from "axios";
+import "./SignUp.css";
 
 function Login() {
      const [formData, setFormData] = useState({
           email: "",
           password: ""
      });
+     const [loading, setLoading] = useState(false);
+     const [message, setMessage] = useState({ text: '', type: '' });
 
      const handleChange = (e) => {
           const { name, value } = e.target;
@@ -13,31 +17,65 @@ function Login() {
                ...prev,
                [name]: value
           }));
+          // Clear messages when user starts typing
+          if (message.text) {
+               setMessage({ text: '', type: '' });
+          }
      };
 
-     const handleSubmit = (e) => {
+     const handleSubmit = async (e) => {
           e.preventDefault();
-          console.log("Login data:", formData);
+          setLoading(true);
+          setMessage({ text: '', type: '' });
 
-          // Example: send to backend
-          // fetch("/api/login", {
-          //   method: "POST",
-          //   headers: { "Content-Type": "application/json" },
-          //   body: JSON.stringify(formData)
-          // });
+          try {
+               const response = await axios.post('http://localhost:5000/api/login', formData);
+               
+               if (response.data.success) {
+                    // Store user data in localStorage
+                    localStorage.setItem('user', JSON.stringify(response.data.user));
+                    
+                    setMessage({ 
+                         text: `Welcome back, ${response.data.user.name}!`, 
+                         type: 'success' 
+                    });
+                    
+                    // Redirect to dashboard after successful login
+                    setTimeout(() => {
+                         window.location.href = '/dashboard';
+                    }, 1500);
+               }
+          } catch (error) {
+               const errorMessage = error.response?.data?.message || 'Login failed. Please try again.';
+               setMessage({ text: errorMessage, type: 'error' });
+          } finally {
+               setLoading(false);
+          }
+     };
+
+     const navigateToSignup = () => {
+          window.location.href = '/register';
      };
 
      return (
           <div className="signup-container">
                <form className="signup-form" onSubmit={handleSubmit}>
                     <h2>Login</h2>
+                    
+                    {message.text && (
+                         <div className={`message ${message.type}`}>
+                              {message.text}
+                         </div>
+                    )}
+                    
                     <input
                          type="email"
                          name="email"
-                         placeholder="Email"
+                         placeholder="Email Address"
                          value={formData.email}
                          onChange={handleChange}
                          required
+                         disabled={loading}
                     />
                     <input
                          type="password"
@@ -46,8 +84,18 @@ function Login() {
                          value={formData.password}
                          onChange={handleChange}
                          required
+                         disabled={loading}
                     />
-                    <button type="submit">Login</button>
+                    
+                    <button type="submit" disabled={loading}>
+                         {loading ? 'Signing In...' : 'Login'}
+                    </button>
+                    
+                    <br /><br />
+                    
+                    <button type="button" onClick={navigateToSignup} disabled={loading}>
+                         Don't have an account? Sign Up
+                    </button>
                </form>
           </div>
      );
