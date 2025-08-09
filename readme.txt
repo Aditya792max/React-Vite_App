@@ -1,0 +1,1 @@
+In this log in and registration we are going to use Vite+React for user auth 
